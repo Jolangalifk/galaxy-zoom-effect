@@ -79,7 +79,7 @@ const galaxyParameters = {
   outsideColor: new THREE.Color(0x48b8b8),
 };
 
-const defaultHeartImages = Array.from({ length: 2 }, (_, i) => `images/img${i + 1}.jpg`);
+const defaultHeartImages = Array.from({ length: 6 }, (_, i) => `images/img${i + 1}.jpg`);
 
 const heartImages = [
   ...(window.dataCCD?.data?.heartImages || []),
@@ -587,10 +587,10 @@ scene.add(planet);
 
 //Ganti Deskripsi Planet
 const ringTexts = [
-  'Galaxy of love From ...',//untuk deskripsi planet layer 1
-  "I love you",//untuk deskripsi planet layer 2
-  "♡Happy Girlfriend day♡",//untuk deskripsi planet layer 3
-  "01/08/2025",//untuk deskripsi planet layer 4
+  'Galaxy of Love from jojo',//untuk deskripsi planet layer 1
+  "I Love You So Much",//untuk deskripsi planet layer 2
+  "All the best for my love",//untuk deskripsi planet layer 3
+  "Happy Birthday!",//untuk deskripsi planet layer 4
   ...(window.dataCCD && window.dataCCD.data.ringTexts ? window.dataCCD.data.ringTexts : [])
 ];
 
@@ -641,12 +641,12 @@ function createTextRings() {
     }
 
     const textureHeight = 150;
-    const fontSize = Math.max(130, 0.8 * textureHeight);
+    const fontSize = Math.max(160, 0.8 * textureHeight);
 
 
     const tempCanvas = document.createElement('canvas');
     const tempCtx = tempCanvas.getContext('2d');
-    tempCtx.font = `bold ${fontSize}px Arial, sans-serif`;
+    tempCtx.font = `bold ${fontSize}px 'Kalnia Glaze', cursive`;
     let singleText = ringTexts[i % ringTexts.length];
     const separator = '   ';
     let repeatedTextSegment = singleText + separator;
@@ -673,21 +673,11 @@ function createTextRings() {
     const ctx = textCanvas.getContext('2d');
 
     ctx.clearRect(0, 0, textCanvas.width, textureHeight);
-    ctx.font = `bold ${fontSize}px Arial, sans-serif`;
-    ctx.fillStyle = 'white';
+    ctx.font = `bold ${fontSize}px 'Kalnia Glaze', cursive`;
+    ctx.fillStyle = '#8B1538';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
 
-    ctx.shadowColor = '#e0b3ff';
-    ctx.shadowBlur = 18;
-    ctx.lineWidth = 7;
-    ctx.strokeStyle = '#fff';
-    ctx.strokeText(fullText, 0, textureHeight * 0.82); 
-
-
-    ctx.shadowColor = '#ffb3de';
-    ctx.shadowBlur = 24;
-    ctx.fillStyle = '#fff';
     ctx.fillText(fullText, 0, textureHeight * 0.84);
 
     const ringTexture = new THREE.CanvasTexture(textCanvas);
@@ -788,7 +778,8 @@ let galaxyAudio = null;
 
 function preloadGalaxyAudio() {
   const audioSources = [
-   "https://www.youtube.com/watch?v=d4OMqGKBl6E&list=RDd4OMqGKBl6E&start_radio=1&ab_channel=ARS"
+   "audio/shape-of-my-heart.mp3",
+   "audio/music.mp3"
   ];
 
   const randomIndex = Math.floor(Math.random() * audioSources.length);
@@ -796,9 +787,13 @@ function preloadGalaxyAudio() {
 
   galaxyAudio = new Audio(selectedSrc);
   galaxyAudio.loop = true;
-  galaxyAudio.volume = 1.0;
+  galaxyAudio.volume = 0.7;
 
   galaxyAudio.preload = "auto";
+  
+  galaxyAudio.addEventListener('error', function() {
+    console.error('Audio file not found or error loading:', selectedSrc);
+  });
 }
 
 function playGalaxyAudio() {
@@ -1053,6 +1048,7 @@ function animate() {
 
   planet.lookAt(camera.position);
   animatePlanetSystem();
+  animateLargeImage(time);
 
   if (starField && starField.material && starField.material.opacity !== undefined) {
     starField.material.opacity = 1.0;
@@ -1067,23 +1063,23 @@ function createHintText() {
   canvas.width = canvas.height = canvasSize;
   const context = canvas.getContext('2d');
   const fontSize = 50;
-  const text = 'Happy Girlfriend Day!';
-  context.font = `bold ${fontSize}px Arial, sans-serif`;
+  const text = '';
+  context.font = `bold ${fontSize}px 'Kalnia Glaze', cursive`;
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.shadowColor = '#ffb3de';
+  context.shadowColor = '#ff69b4';
   context.shadowBlur = 5;
   context.lineWidth = 2;
-  context.strokeStyle = 'rgba(255, 200, 220, 0.8)';
+  context.strokeStyle = 'rgba(216, 51, 132, 0.9)';
   context.strokeText(text, canvasSize / 2, canvasSize / 2);
-  context.shadowColor = '#e0b3ff';
+  context.shadowColor = '#d63384';
   context.shadowBlur = 5;
   context.lineWidth = 2;
-  context.strokeStyle = 'rgba(220, 180, 255, 0.5)';
+  context.strokeStyle = 'rgba(139, 21, 56, 0.7)';
   context.strokeText(text, canvasSize / 2, canvasSize / 2);
   context.shadowColor = 'transparent';
   context.shadowBlur = 0;
-  context.fillStyle = 'white';
+  context.fillStyle = '#8B1538';
   context.fillText(text, canvasSize / 2, canvasSize / 2);
   const textTexture = new THREE.CanvasTexture(canvas);
   textTexture.needsUpdate = true;
@@ -1098,11 +1094,104 @@ function createHintText() {
   scene.add(hintText);
 }
 
+let imageOrbitGroup = null;
+let animatedImages = [];
+
+function createLargeAnimatedImage() {
+  const imageLoader = new THREE.TextureLoader();
+  const imageUrls = ['images/img1.jpg', 'images/img2.jpg', 'images/img3.jpg', 'images/img4.jpg', 'images/img5.jpg'];
+  const numImages = 5;
+  let loadedCount = 0;
+  const textures = {};
+
+  // Preload textures
+  imageUrls.forEach(url => {
+    imageLoader.load(url, (texture) => {
+      textures[url] = texture;
+      loadedCount++;
+      if (loadedCount === imageUrls.length) {
+        createOrbitingImages();
+      }
+    });
+  });
+
+  function createOrbitingImages() {
+    imageOrbitGroup = new THREE.Group();
+    imageOrbitGroup.position.set(0, 0, 0);
+    imageOrbitGroup.userData = {
+      orbitSpeed: 0.003
+    };
+    scene.add(imageOrbitGroup);
+
+    const orbitRadius = 50;
+    const geometry = new THREE.PlaneGeometry(25, 25);
+
+    for (let i = 0; i < numImages; i++) {
+      const textureUrl = imageUrls[i % imageUrls.length];
+      const texture = textures[textureUrl];
+      
+      const material = new THREE.MeshBasicMaterial({
+        map: texture,
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.NormalBlending
+      });
+
+      const imageMesh = new THREE.Mesh(geometry, material);
+      
+      // Posisi dalam lingkaran
+      const angle = (i / numImages) * Math.PI * 2;
+      imageMesh.position.x = Math.cos(angle) * orbitRadius;
+      imageMesh.position.z = Math.sin(angle) * orbitRadius;
+      imageMesh.position.y = 0;
+
+      imageMesh.userData = {
+        baseOpacity: 0.85,
+        index: i,
+        orbitRadius: orbitRadius,
+        angle: angle
+      };
+
+      imageOrbitGroup.add(imageMesh);
+      animatedImages.push(imageMesh);
+    }
+  }
+}
+
+function animateLargeImage(time) {
+  if (!imageOrbitGroup) return;
+
+  // Rotate orbit group - foto mengorbit sambil tetap vertikal
+  imageOrbitGroup.rotation.y += imageOrbitGroup.userData.orbitSpeed;
+
+  // Animate setiap image
+  animatedImages.forEach((imageMesh, index) => {
+    // Constrain rotation - hanya face camera secara horizontal, tetap vertikal
+    const cameraDir = camera.position.clone().sub(imageMesh.getWorldPosition(new THREE.Vector3())).normalize();
+    const angleY = Math.atan2(cameraDir.x, cameraDir.z);
+    
+    // Set rotation untuk tetap vertikal (Y-axis tetap 0, hanya adjust horizontal facing)
+    imageMesh.rotation.x = 0;
+    imageMesh.rotation.z = 0;
+    imageMesh.rotation.y = angleY;
+    
+    // Animasi opacity dengan pulse
+    const pulse = (Math.sin(time * 1.2 + index * 0.5) + 1) / 2;
+    imageMesh.material.opacity = imageMesh.userData.baseOpacity + pulse * 0.15;
+    
+    // Animasi scale
+    const scale = 1 + Math.sin(time * 1.5 + index * 0.5) * 0.1;
+    imageMesh.scale.set(scale, scale, 1);
+  });
+}
+
 
 
 createShootingStar();
 createHintIcon(); 
 createHintText();
+createLargeAnimatedImage();
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
